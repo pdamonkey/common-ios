@@ -1,0 +1,42 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      sdk-name:
+        required: true
+        type: string
+    secrets:
+      secretARN:
+        required: true
+
+jobs:
+  deploy:
+    name: Internal
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Configure AWS Credentials with OIDC
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        audience: sts.amazonaws.com
+        role-to-assume: ${{ secrets.secretARN }}
+        aws-region: eu-west-1
+
+    - name: Download IPAs
+      uses: actions/download-artifact@v4
+      with:
+        name: ipa-ad-hoc
+
+    - name: Sync files to S3
+      run: |
+        UPLOAD_PATH=$( cat ${{ inputs.sdk-name }}-ios/${{ inputs.sdk-name }}-ios/deploy-path.txt )
+        aws s3 cp "$IPA_ARCHIVE" s3://mobile-store-public/$UPLOAD_PATH/build.ipa
+        aws s3 cp "$MANIFEST_FILE" s3://mobile-store-public/$UPLOAD_PATH/manifest.plist
+        aws s3 cp "$INFO_JSON_FILE" s3://mobile-store-public/$UPLOAD_PATH/info.json
+      env:
+        IPA_ARCHIVE: _temp/export/Example.ipa
+        MANIFEST_FILE: ${{ inputs.sdk-name }}-ios/${{ inputs.sdk-name }}-ios/manifest.plist
+        INFO_JSON_FILE: ${{ inputs.sdk-name }}-ios/${{ inputs.sdk-name }}-ios/info.json

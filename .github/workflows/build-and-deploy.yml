@@ -1,0 +1,49 @@
+name: Build and Deploy Example App
+run-name: Build and Deploy Example App [${{ github.event.pull_request.state }}]
+
+on:
+  pull_request:
+    types: 
+      [opened, synchronize, edited, closed]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check-trigger:
+    name: Check trigger
+    runs-on: ubuntu-latest
+    outputs:
+      SDK_NAME: ${{ vars.SDK_NAME }}
+      JIRA_PREFIX: ${{ vars.JIRA_PREFIX }}
+      BRANCH_OVERRIDE: ${{ steps.check-trigger.outputs.BRANCH_OVERRIDE }}
+    steps:
+      - name: Check trigger
+        id: check-trigger
+        run: |
+          if [ ${{ github.event.pull_request.state }} == 'closed' ]; then
+            printf "BRANCH_OVERRIDE=%s\n" ${{ github.event.pull_request.base.ref }} >> $GITHUB_OUTPUT
+          fi
+
+  build:
+    name: Build
+    needs: check-trigger
+    uses: ./.github/workflows/build.yml
+    with:
+      sdk-name: ${{ needs.check-trigger.outputs.SDK_NAME }}
+      jira-prefix: ${{ needs.check-trigger.outputs.JIRA_PREFIX }}
+      branch-override: ${{ needs.check-trigger.outputs.BRANCH_OVERRIDE }}
+    secrets:
+      provisioningProfileBase64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+      certificateP12Base64: ${{ vars.CERTIFICATE_P12_BASE64 }}
+      certificateP12Password: ${{ secrets.CERTIFICATE_P12_PASSWORD }}
+
+  deploy:
+    name: Deploy
+    needs: [check-trigger, build]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      sdk-name: ${{ needs.check-trigger.outputs.SDK_NAME }}
+    secrets:
+      secretARN: ${{ secrets.AWS_S3_ODIC_ARN }}
