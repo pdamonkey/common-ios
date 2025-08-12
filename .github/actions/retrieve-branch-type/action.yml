@@ -1,0 +1,101 @@
+name: 'Retrieve branch type'
+description: 'Checks the branch name and determines what type of branch it is'
+
+inputs:
+  jira-prefix:
+    description: 'The prefix used for Jira branches'
+    required: true
+  branch-override:
+    description: 'The name of the branch, if different than the head branch'
+    required: false
+outputs:
+  branch-name:
+    description: 'The name of the branch'
+    value: ${{ steps.get-branch.outputs.branch-name }}
+  branch-prefix:
+    description: 'The prefix of the branch'
+    value: ${{ steps.get-branch.outputs.branch-prefix }}
+  branch-type:
+    description: 'The type of the branch'
+    value: ${{ steps.get-branch.outputs.branch-type }}
+  reference:
+    description: 'Used to identify a branch, could be the release number, or jira ticket identifier'
+    value: ${{ steps.get-branch.outputs.reference }}
+  subpath:
+    description: 'The root subpath where the files should be uploaded to'
+    value: ${{ steps.get-branch.outputs.subpath }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Retrieve branch type
+      id: get-branch
+      shell: bash
+      run: |
+        if [ -z "$BRANCH_OVERRIDE" ]; then
+          BRANCH_NAME=${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}
+        else
+          BRANCH_NAME=$BRANCH_OVERRIDE
+        fi
+        
+        BRANCH_PREFIX=$(grep -o '^\(.[a-z]*\)' <<< "$BRANCH_NAME" || echo "")
+
+        echo "branch-name=$(echo $BRANCH_NAME)" >> $GITHUB_OUTPUT
+        echo "branch-prefix=$(echo $BRANCH_PREFIX)" >> $GITHUB_OUTPUT
+
+        if [ $BRANCH_PREFIX == 'release' ]; then
+          RELEASE_ID=$(grep -o '[0-9].[0-9]*.[0-9]' <<< "$BRANCH_NAME" || echo "")
+
+          if [ -z "$RELEASE_ID" ]; then
+            SANITISED_BRANCH_NAME=$(echo $BRANCH_NAME | tr "/" "-")
+
+            echo "branch-type=$(echo invalid)" >> $GITHUB_OUTPUT
+            echo "reference=$(echo $SANITISED_BRANCH_NAME)" >> $GITHUB_OUTPUT
+            echo "subpath=$(echo /unknown/$SANITISED_BRANCH_NAME)" >> $GITHUB_OUTPUT
+          else
+            echo "branch-type=$(echo release)" >> $GITHUB_OUTPUT
+            echo "reference=$(echo $RELEASE_ID)" >> $GITHUB_OUTPUT
+            echo "subpath=$(echo /release/$RELEASE_ID)" >> $GITHUB_OUTPUT
+          fi
+        elif [ $BRANCH_PREFIX == 'main' ]; then
+          if $(git rev-parse --is-shallow-repository); then
+            git fetch --prune --unshallow
+          fi
+
+          RELEASE_ID=$(echo $(git describe --tags) | awk -F. -v OFS=. '{$NF += 1 ; print}')
+
+          if [ -z "$RELEASE_ID" ]; then
+            SANITISED_BRANCH_NAME=$(echo $BRANCH_NAME | tr "/" "-")
+
+            echo "branch-type=$(echo invalid)" >> $GITHUB_OUTPUT
+            echo "reference=$(echo $SANITISED_BRANCH_NAME)" >> $GITHUB_OUTPUT
+            echo "subpath=$(echo /unknown/$SANITISED_BRANCH_NAME)" >> $GITHUB_OUTPUT
+          else
+            echo "branch-type=$(echo release)" >> $GITHUB_OUTPUT
+            echo "reference=$(echo $RELEASE_ID)" >> $GITHUB_OUTPUT
+            echo "subpath=$(echo /release/$RELEASE_ID)" >> $GITHUB_OUTPUT
+          fi
+        elif [ $BRANCH_PREFIX == 'develop' ]; then
+          echo "branch-type=$(echo develop)" >> $GITHUB_OUTPUT
+          echo "reference=$(echo develop)" >> $GITHUB_OUTPUT
+          echo "subpath=$(echo /latest)" >> $GITHUB_OUTPUT
+        else
+          echo $BRANCH_NAME - $JIRA_PREFIX
+
+          JIRA_ID=$(grep -o "$JIRA_PREFIX-[0-9]\+" <<< "$BRANCH_NAME" || echo "")
+
+          if [ -z "$JIRA_ID" ]; then
+            SANITISED_BRANCH_NAME=$(echo $BRANCH_NAME | tr "/" "-")
+
+            echo "branch-type=$(echo invalid)" >> $GITHUB_OUTPUT
+            echo "reference=$(echo $SANITISED_BRANCH_NAME)" >> $GITHUB_OUTPUT
+            echo "subpath=$(echo /unknown/$SANITISED_BRANCH_NAME)" >> $GITHUB_OUTPUT
+          else
+            echo "branch-type=$(echo qa)" >> $GITHUB_OUTPUT
+            echo "reference=$(echo $JIRA_ID)" >> $GITHUB_OUTPUT
+            echo "subpath=$(echo /branch/$JIRA_ID)" >> $GITHUB_OUTPUT
+          fi
+        fi
+      env:
+        JIRA_PREFIX: ${{ inputs.jira-prefix }}
+        BRANCH_OVERRIDE: ${{ inputs.branch-override }}

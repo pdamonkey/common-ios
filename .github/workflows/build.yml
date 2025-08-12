@@ -1,0 +1,155 @@
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      sdk-name:
+        required: true
+        type: string
+      jira-prefix:
+        required: true
+        type: string
+      branch-override:
+        required: false
+        type: string
+    secrets:
+      provisioningProfileBase64:
+        required: true
+      certificateP12Base64:
+        required: true
+      certificateP12Password:
+        required: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-15
+    env:
+      BRANCH_NAME: ${{ github.head_ref || github.ref_name }} 
+      SHOW_FULL_LOGS_FOR_FAILURE: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Retrieve branch type
+        id: retrieve-branch-type
+        uses: ./.github/actions/retrieve-branch-type
+        with:
+          jira-prefix: ${{ inputs.jira-prefix }}
+          branch-override: ${{ inputs.branch-override }}
+
+      - name: Select Xcode 16.3
+        run: sudo xcode-select -s /Applications/Xcode_16.3.app/Contents/Developer
+
+      - name: Install Apple provisioning profile
+        env:
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.provisioningProfileBase64 }}
+        run: |
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo -n "$PROVISIONING_PROFILE_BASE64" | base64 --decode -o ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+
+      - name: Install Apple certificates
+        env:
+          CERTIFICATE_P12_BASE64: ${{ secrets.certificateP12Base64 }}
+          CERTIFICATE_P12_PASSWORD: ${{ secrets.certificateP12Password }}
+        run: |
+          CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
+          KEYCHAIN_PATH=$RUNNER_TEMP/tmp.keychain-db
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+          echo -n "$CERTIFICATE_P12_BASE64" | base64 --decode -o $CERTIFICATE_PATH
+          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security import $CERTIFICATE_PATH -P "$CERTIFICATE_P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          security list-keychain -d user -s $KEYCHAIN_PATH
+      
+      - name: Extract APP_VERSION
+        run: |
+          APP_VERSION=$(grep "APP_VERSION" Example/Example.xcodeproj/project.pbxproj | head -n 1 | awk -F'=' '{print $2}' | sed 's/;//g' | xargs)
+          echo "Extracted APP_VERSION: $APP_VERSION"
+          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
+
+      - name: Use CFBundleVersion based on Git commit date
+        run: |
+          GIT_COMMIT_DATE=$(TZ=UTC git show -s --format=%ct)
+          sed -i -E -e "s/APP_BUILD = \([0-9]*\);/APP_BUILD = $GIT_COMMIT_DATE;/g" Example/Example.xcodeproj/project.pbxproj
+
+      - name: Xcode Archive and Export
+        id: archive-export
+        uses: ./.github/actions/archive-export
+        with:
+          scheme: Example
+          project: Example/Example.xcodeproj
+          configuration: Debug
+          exportOptionsPlist: Example/ExportOptions-AdHoc.plist
+
+      - name: Generate App Information
+        id: generate-app-info
+        run: |
+          GIT_COMMIT_DATE=$(TZ=UTC git show -s --format=%ct)
+          TIMESTAMP=$(date "+%Y-%m-%d %H:%M:%S")
+          
+          unzip "$RUNNER_TEMP/export/Example.ipa" "Payload/Example.app/Info.plist"
+          VERSION=`/usr/libexec/PlistBuddy -c 'print :CFBundleShortVersionString' "Payload/Example.app/Info.plist"`
+          BUNDLE_VERSION=`/usr/libexec/PlistBuddy -c 'print :CFBundleVersion' "Payload/Example.app/Info.plist"`
+          BUNDLE_IDENTIFIER=`/usr/libexec/PlistBuddy -c 'print :CFBundleIdentifier' "Payload/Example.app/Info.plist"`
+
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "bundle-version=$BUNDLE_VERSION" >> $GITHUB_OUTPUT
+          echo "bundle-identifier=$BUNDLE_IDENTIFIER" >> $GITHUB_OUTPUT
+          echo "git-commit=$GIT_COMMIT_DATE" >> $GITHUB_OUTPUT
+          echo "built=$TIMESTAMP" >> $GITHUB_OUTPUT
+
+      - name: Generate app info JSON
+        id: generate-app-info-json
+        uses: ./.github/actions/generate-app-info
+        with:
+          branch-name: ${{ steps.retrieve-branch-type.outputs.branch-name }}
+          branch-prefix: ${{ steps.retrieve-branch-type.outputs.branch-prefix }}
+          branch-type: ${{ steps.retrieve-branch-type.outputs.branch-type }}
+          reference: ${{ steps.retrieve-branch-type.outputs.reference }}
+          subpath: ${{ steps.retrieve-branch-type.outputs.subpath }}
+          scheme: ${{ inputs.scheme }}
+          version: ${{ steps.generate-app-info.outputs.version }}
+          bundle-identifier: ${{ steps.generate-app-info.outputs.bundle-identifier }}
+          commit-author: unknown
+
+      - name: Generate plist
+        id: generate-plist
+        uses: ./.github/actions/generate-plist
+        with:
+          title: Example
+          archive-name: Example
+          bundle-identifier: ${{ steps.generate-app-info.outputs.bundle-identifier }}
+          version: ${{ steps.generate-app-info.outputs.version }}
+          ipa-path: sdk/ios/${{ inputs.sdk-name }}${{ steps.retrieve-branch-type.outputs.subpath }}
+
+      - name: Store ipa path in file for uploading
+        shell: bash
+        run: |
+          echo $DEPLOY_PATH > deploy-path.txt
+          echo "::notice ::INSTALL_LINK: itms-services://?action=download-manifest&url=https://mobile-store-public.s3.eu-west-1.amazonaws.com/sdk/ios/${{ inputs.sdk-name }}${{ steps.retrieve-branch-type.outputs.subpath }}/manifest.plist"
+        env:
+          DEPLOY_PATH: sdk/ios/${{ inputs.sdk-name }}${{ steps.retrieve-branch-type.outputs.subpath }}
+
+      - name: Upload IPA Ad Hoc
+        uses: actions/upload-artifact@v4
+        with:
+          path: |
+            ${{ runner.temp }}/export/*.ipa
+            ${{ runner.temp }}/**/*.app.dSYM
+            info.json
+            manifest.plist
+            deploy-path.txt
+          name: ipa-ad-hoc
+          if-no-files-found: error
+
+      - name: Tag Release
+        if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
+        run: |
+          git tag ${{ steps.retrieve-branch-type.outputs.reference }}
+          git push origin ${{ steps.retrieve-branch-type.outputs.reference }}
+
+      - name: Print environment variables as annotations
+        run: |
+          echo "::notice ::SHOW_FULL_LOGS_FOR_FAILURE: $SHOW_FULL_LOGS_FOR_FAILURE"
