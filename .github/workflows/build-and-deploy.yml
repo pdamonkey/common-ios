@@ -13,5 +13,8 @@ concurrency:
 jobs:
   build:
     name: Build
-    run: |
-      echo building
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check trigger
+        run: |
+          echo building
