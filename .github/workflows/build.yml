@@ -152,9 +152,4 @@ jobs:
 
       - name: Print environment variables as annotations
         run: |
-          echo "::notice ::BRANCH_NAME: ${{ steps.retrieve-branch-type.outputs.branch-name }}"
-          echo "::notice ::BRANCH_PREFIX: ${{ steps.retrieve-branch-type.outputs.branch-prefix }}"
-          echo "::notice ::BRANCH_TYPE: ${{ steps.retrieve-branch-type.outputs.branch-type }}"
-          echo "::notice ::REFERENCE: ${{ steps.retrieve-branch-type.outputs.reference }}"
-          echo "::notice ::SUBPATH: ${{ steps.retrieve-branch-type.outputs.subpath }}"
           echo "::notice ::SHOW_FULL_LOGS_FOR_FAILURE: $SHOW_FULL_LOGS_FOR_FAILURE"
