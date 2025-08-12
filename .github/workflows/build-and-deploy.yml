@@ -13,5 +13,7 @@ concurrency:
 jobs:
   build:
     name: Build
-    run: |
-      echo building
+    steps:
+      - name: Check trigger
+        run: |
+          echo building
