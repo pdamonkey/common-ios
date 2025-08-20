@@ -10,7 +10,7 @@
   <string>ad-hoc</string>
   <key>provisioningProfiles</key>
   <dict>
-    <key>com.cashbackapp.common.Example</key>
+    <key>com.enigmaticsmile.common.example</key>
     <string>Common SDK Example Ad Hoc</string>
   </dict>
   <key>signingCertificate</key>
