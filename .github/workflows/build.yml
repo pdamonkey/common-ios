@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Retrieve branch type
         id: retrieve-branch-type
@@ -62,17 +64,17 @@ jobs:
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
           security import $CERTIFICATE_PATH -P "$CERTIFICATE_P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
           security list-keychain -d user -s $KEYCHAIN_PATH
-      
-      - name: Extract APP_VERSION
-        run: |
-          APP_VERSION=$(grep "APP_VERSION" Example/Example.xcodeproj/project.pbxproj | head -n 1 | awk -F'=' '{print $2}' | sed 's/;//g' | xargs)
-          echo "Extracted APP_VERSION: $APP_VERSION"
-          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
 
       - name: Use CFBundleVersion based on Git commit date
         run: |
           GIT_COMMIT_DATE=$(TZ=UTC git show -s --format=%ct)
           sed -i -E -e "s/APP_BUILD = \([0-9]*\);/APP_BUILD = $GIT_COMMIT_DATE;/g" Example/Example.xcodeproj/project.pbxproj
+
+      - name: Update App Version
+        if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
+        run: |
+          UPDATED_VERSION=${{ steps.retrieve-branch-type.outputs.reference }}
+          sed -i '' -E -e "s/APP_VERSION = .*/APP_VERSION = $UPDATED_VERSION;/g" Example/Example.xcodeproj/project.pbxproj
 
       - name: Xcode Archive and Export
         id: archive-export
@@ -99,6 +101,7 @@ jobs:
           echo "bundle-identifier=$BUNDLE_IDENTIFIER" >> $GITHUB_OUTPUT
           echo "git-commit=$GIT_COMMIT_DATE" >> $GITHUB_OUTPUT
           echo "built=$TIMESTAMP" >> $GITHUB_OUTPUT
+          echo "::notice ::APP_VERSION: $VERSION"
 
       - name: Generate app info JSON
         id: generate-app-info-json
@@ -144,12 +147,23 @@ jobs:
           name: ipa-ad-hoc
           if-no-files-found: error
 
+      - name: Commit Version Update
+        if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
+        run: |
+          if ! git diff --quiet Example/Example.xcodeproj/project.pbxproj; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "github-actions[bot]@enigmaticsmile.com"
+            git add Example/Example.xcodeproj/project.pbxproj
+            git commit -m "Update App version to $UPDATED_VERSION"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" HEAD:main
+            echo "App version updated to $UPDATED_VERSION"
+          else
+            echo "No App version change required"
+          fi
+
       - name: Tag Release
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
         run: |
-          git tag ${{ steps.retrieve-branch-type.outputs.reference }}
-          git push origin ${{ steps.retrieve-branch-type.outputs.reference }}
-
-      - name: Print environment variables as annotations
-        run: |
-          echo "::notice ::SHOW_FULL_LOGS_FOR_FAILURE: $SHOW_FULL_LOGS_FOR_FAILURE"
+          UPDATED_VERSION=${{ steps.retrieve-branch-type.outputs.reference }}
+          git tag $UPDATED_VERSION
+          git push origin $UPDATED_VERSION
