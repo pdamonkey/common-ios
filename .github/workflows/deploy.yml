@@ -14,8 +14,8 @@ jobs:
   deploy:
     name: Internal
     permissions:
-      id-token: 'write'
-      contents: 'read'
+      id-token: write
+      contents: read
     runs-on: ubuntu-latest
     steps:
     - name: Configure AWS Credentials with OIDC
