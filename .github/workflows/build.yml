@@ -19,6 +19,10 @@ on:
         required: true
       certificateP12Password:
         required: true
+      app-id:
+        required: true
+      app-private-key:
+        required: true
 
 jobs:
   build:
@@ -147,6 +151,14 @@ jobs:
           name: ipa-ad-hoc
           if-no-files-found: error
 
+      - name: Retrieve GitHub App token
+        if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+
       - name: Commit Version Update
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
         run: |
@@ -155,7 +167,7 @@ jobs:
             git config user.email "github-actions[bot]@enigmaticsmile.com"
             git add Example/Example.xcodeproj/project.pbxproj
             git commit -m "Update App version to $UPDATED_VERSION"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" HEAD:main
+            git push "https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}" HEAD:main
             echo "App version updated to $UPDATED_VERSION"
           else
             echo "No App version change required"
