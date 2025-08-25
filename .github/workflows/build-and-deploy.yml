@@ -4,7 +4,7 @@ run-name: Build and Deploy Example App [${{ github.event.pull_request.state }}]
 on:
   pull_request:
     types: 
-      [opened, synchronize, edited, closed]
+      [opened, synchronize, closed]
 
 permissions:
   contents: write

@@ -147,14 +147,23 @@ jobs:
           name: ipa-ad-hoc
           if-no-files-found: error
 
+      - name: Check GitHub App values
+        id: check-github-values
+        env:
+          APP-ID: ${{ vars.APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+        run: |
+          echo "app-id=$APP_ID" >> $GITHUB_OUTPUT
+          echo "app-private-key=$APP_PRIVATE_KEY" >> $GITHUB_OUTPUT
+
       - name: Retrieve GitHub App token
         #if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
         id: app-token
         uses: actions/create-github-app-token@v1
         with:
-          app-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          installation-id: ${{ secrets.APP_INSTALLATION_ID }}
+          app-id: ${{ steps.check-github-values.outputs.app-id }}
+          private-key: ${{ steps.check-github-values.outputs.app-private-key }}
+          #installation-id: ${{ secrets.APP_INSTALLATION_ID }}
 
       - name: Commit Version Update
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
