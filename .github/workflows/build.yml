@@ -19,6 +19,10 @@ on:
         required: true
       certificateP12Password:
         required: true
+      app-id:
+        required: true
+      app-private-key:
+        required: true
 
 jobs:
   build:
@@ -150,8 +154,8 @@ jobs:
       - name: Check GitHub App values
         id: check-github-values
         env:
-          APP_ID: ${{ vars.APP_ID }}
-          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          APP_ID: ${{ secrets.app-id }}
+          APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
         run: |
           echo "app-id=$APP_ID" >> $GITHUB_OUTPUT
           echo "app-private-key=$APP_PRIVATE_KEY" >> $GITHUB_OUTPUT
