@@ -157,8 +157,7 @@ jobs:
           APP_ID: ${{ secrets.app-id }}
           APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
         run: |
-          echo -n "$APP_PRIVATE_KEY" | base64 --decode -o $PRIVATE_KEY
-          echo "app-private-key=$PRIVATE_KEY" >> $GITHUB_OUTPUT
+          echo "app-private-key=$(echo -n "$APP_PRIVATE_KEY" | base64 --decode)" >> $GITHUB_OUTPUT
 
       - name: Retrieve GitHub App token
         #if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
