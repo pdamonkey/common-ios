@@ -151,13 +151,13 @@ jobs:
           name: ipa-ad-hoc
           if-no-files-found: error
 
-      - name: Retrieve GitHub App private key
-        id: check-github-values
-        env:
-          APP_ID: ${{ secrets.app-id }}
-          APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
-        run: |
-          echo "app-private-key=$(echo -n "$APP_PRIVATE_KEY" | base64 --decode)" >> $GITHUB_OUTPUT
+      #- name: Retrieve GitHub App private key
+      #  id: check-github-values
+      #  env:
+      #    APP_ID: ${{ secrets.app-id }}
+      #    APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+      #  run: |
+      #    echo "app-private-key=$(echo -n "$APP_PRIVATE_KEY" | base64 --decode)" >> $GITHUB_OUTPUT
 
       - name: Retrieve GitHub App token
         #if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
