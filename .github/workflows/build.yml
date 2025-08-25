@@ -150,7 +150,7 @@ jobs:
       - name: Check GitHub App values
         id: check-github-values
         env:
-          APP-ID: ${{ vars.APP_ID }}
+          APP_ID: ${{ vars.APP_ID }}
           APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
         run: |
           echo "app-id=$APP_ID" >> $GITHUB_OUTPUT
