@@ -158,6 +158,11 @@ jobs:
         with:
           app-id: ${{ secrets.app-id }}
           private-key: ${{ secrets.app-private-key }}
+          
+      - name: Identify App Actor
+        run: |
+          curl -s -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
+              https://api.github.com/user | jq
 
       - name: Commit Version Update
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
