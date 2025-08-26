@@ -172,7 +172,7 @@ jobs:
             git config user.email "github-actions[bot]@enigmaticsmile.com"
             git add Example/Example.xcodeproj/project.pbxproj
             git commit -m "Update App version to $UPDATED_VERSION"
-            git push "https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }}" HEAD:main
+            git push https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }} HEAD:main
             echo "App version updated to $UPDATED_VERSION"
           else
             echo "No App version change required"
