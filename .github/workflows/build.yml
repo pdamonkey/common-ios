@@ -151,7 +151,7 @@ jobs:
           name: ipa-ad-hoc
           if-no-files-found: error
 
-      - name: Retrieve GitHub App token
+      - name: Retrieve GitHub App Token
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
         id: app-token
         uses: actions/create-github-app-token@v1
