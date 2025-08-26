@@ -25,10 +25,9 @@ jobs:
     steps:
       - name: Check trigger
         id: check-trigger
+        if: ${{ github.event.pull_request.state == 'closed' }}
         run: |
-          if [ ${{ github.event.pull_request.state }} == 'closed' ]; then
-            printf "BRANCH_OVERRIDE=%s\n" ${{ github.event.pull_request.base.ref }} >> $GITHUB_OUTPUT
-          fi
+          printf "BRANCH_OVERRIDE=%s\n" ${{ github.event.pull_request.base.ref }} >> $GITHUB_OUTPUT
 
   build:
     name: Build
