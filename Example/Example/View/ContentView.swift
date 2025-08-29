@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var logEntries: [OSLogEntryLog]?
     @State private var networkResponse: PostmanResponse?
     @State private var networkError: Network.Error?
+    @State private var keychainResponse: KeychainResponse?
     @State private var isLoading = false
 
     let logFont = Font
@@ -24,11 +25,16 @@ struct ContentView: View {
             NavigationStack {
                 Form {
                     networkSection
+                    keychainSection
                     loggingSection
-                    showLogsSection
                     versionSection
                 }
                 .listSectionSpacing(.compact)
+                .toolbar {
+                    Button(action: { showLogs() }) {
+                        Label("Show Logs", systemImage: "list.clipboard")
+                    }
+                }
                 .navigationTitle("Common Example")
             }
 
@@ -45,6 +51,9 @@ struct ContentView: View {
         }
         .sheet(item: $logEntries) { logEntries in
             logsSheet(logEntries: logEntries)
+        }
+        .sheet(item: $keychainResponse) { response in
+            keychainSheet(response: response)
         }
     }
 
@@ -138,17 +147,66 @@ struct ContentView: View {
         .listRowSeparator(.hidden)
     }
 
-    private var showLogsSection: some View {
+    private var keychainSection: some View {
         Section {
-            Button(action: { showLogs() }) {
-                Text("Show Logs")
+            Button(action: storeInKeychain) {
+                Text("Save to Keychain")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .tint(.green)
+
+            Button(action: retrieveFromKeychain) {
+                Text("Retrieve from Keychain")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+
+            Button(action: deleteFromKeychain) {
+                Text("Delete from Keychain")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .tint(.red)
         } header: {
-            Label("Show Logs", systemImage: "list.clipboard")
+            Label("Keychain", systemImage: "lock.square.stack")
+        }
+        .listRowSeparator(.hidden)
+    }
+
+    private func storeInKeychain() {
+        Task {
+            do {
+                let value = "test-value"
+                try await Keychain.store(value: value, key: Constant.keychainKey)
+                keychainResponse = .init(response: "Stored for key [\(Constant.keychainKey)]. Value: \(value)", error: nil)
+            } catch {
+                keychainResponse = .init(response: "Could not store the value", error: error as? Keychain.Error)
+            }
+        }
+    }
+
+    private func retrieveFromKeychain() {
+        Task {
+            do {
+                let value = try await Keychain.retrieveString(key: Constant.keychainKey)
+                keychainResponse = .init(response: "Stored value for key [\(Constant.keychainKey)] is \(value)", error: nil)
+            } catch {
+                keychainResponse = .init(response: "Could not retrieve the value", error: error as? Keychain.Error)
+            }
+        }
+    }
+
+    private func deleteFromKeychain() {
+        Task {
+            do {
+                try await Keychain.delete(key: Constant.keychainKey)
+                keychainResponse = .init(response: "Value deleted for key [\(Constant.keychainKey)]", error: nil)
+            } catch {
+                keychainResponse = .init(response: "Could not delete the value", error: error as? Keychain.Error)
+            }
         }
     }
 
@@ -213,6 +271,24 @@ struct ContentView: View {
         }
     }
 
+    private func keychainSheet(response: KeychainResponse) -> some View {
+        VStack(spacing: 20) {
+            Text("Keychain Result")
+                .font(.headline)
+                .padding(.top)
+
+            Text(response.response)
+
+            if let error = response.error {
+                Text(error.localizedDescription)
+                    .font(.caption)
+            }
+
+            Spacer()
+        }
+        .presentationDetents([.medium])
+    }
+
     // MARK: - Methods
     private func sendNetworkRequest() async throws {
         isLoading = true
@@ -260,6 +336,18 @@ struct ContentView: View {
             isLoading = false
             self.logEntries = logEntries
         }
+    }
+
+    // MARK: - KeychainResponse
+    struct KeychainResponse: Identifiable {
+        let id = UUID()
+        let response: String
+        let error: Keychain.Error?
+    }
+
+    // MARK: - Constant
+    private enum Constant {
+        static let keychainKey = "example"
     }
 }
 
