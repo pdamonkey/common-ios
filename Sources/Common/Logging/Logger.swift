@@ -11,11 +11,12 @@ import os.log
         self.icon = icon
     }
 
-    public static let app = LoggerContext(category: "app", icon: "🪵")
+    public static let `default` = LoggerContext(category: "app", icon: "🪵")
+    public static let keychain = LoggerContext(category: "keychain", icon: "🔐")
     public static let network = LoggerContext(category: "network", icon: "🌐")
 
     /// Use the main subsystem for consistant logging.
-    public private(set) static var subsystem = Bundle.main.bundleIdentifier!
+    public private(set) static var subsystem = Bundle.main.bundleIdentifier ?? "none"
 }
 
 // MARK: - Static log methods
@@ -29,7 +30,7 @@ import os.log
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func debug(_ message: String, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func debug(_ message: String, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log(message, data: data, type: .debug, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 }
 
@@ -42,7 +43,7 @@ import os.log
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func info(_ message: String, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func info(_ message: String, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log(message, data: data, type: .info, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 }
 
@@ -56,7 +57,7 @@ import os.log
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
 @MainActor
-public func notice(_ message: String, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+public func notice(_ message: String, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log(message, data: data, type: .default, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 }
 
@@ -70,7 +71,7 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func raiseError(_ error: Error, message: String? = nil, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func raiseError(_ error: Error, message: String? = nil, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log(formattedErrorMessage(error: error, message: message), data: data, type: .error, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     Logging.errorRaised.send(ErrorPayload(error: error, message: message, data: data))
 }
@@ -85,7 +86,7 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func fault(_ error: Error, message: String? = nil, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func fault(_ error: Error, message: String? = nil, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log(formattedErrorMessage(error: error, message: message), data: data, type: .fault, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     Logging.faultRaised.send(ErrorPayload(error: error, message: message, data: data))
 }
@@ -100,7 +101,7 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func log(_ message: String, data: LogData..., type: OSLogType = .default, context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func log(_ message: String, data: LogData..., type: OSLogType = .default, context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log(message, data: data, type: type, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 }
 
@@ -113,7 +114,7 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func navigation(screen: EventType.Screen, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func navigation(screen: EventType.Screen, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     Logging.log("\(EventType.navigation(screen).icon) [\(screen.name)] shown", data: data, type: .default, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     Logging.eventRaised.send(EventPayload(type: EventType.navigation(screen), data: data))
 }
@@ -128,7 +129,7 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func action(screen: EventType.Screen, item: EventType.Item, action: EventType.Action = .tap, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func action(screen: EventType.Screen, item: EventType.Item, action: EventType.Action = .tap, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     let analyticsData = data.map { LogData(key: $0.key, value: $0.value, isPublic: true) }
     Logging.log("\(EventType.action(screen, item, action).icon) [\(screen.name)] \(item.name) \(action.name)", data: analyticsData, type: .default, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     Logging.eventRaised.send(EventPayload(type: EventType.action(screen, item, action), data: data))
@@ -144,7 +145,7 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
-@MainActor public func event(screen: EventType.Screen? = nil, event: EventType.Event, data: LogData..., context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+@MainActor public func event(screen: EventType.Screen? = nil, event: EventType.Event, data: LogData..., context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
     let analyticsData = data.map { LogData(key: $0.key, value: $0.value, isPublic: true) }
     Logging.log("\(EventType.event(screen, event).icon)\(screen != nil ? "[\(screen!.name)]" : "") \(event.name)\(event.value != nil ? " (\(event.value!))" : "")", data: analyticsData, type: .default, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     Logging.eventRaised.send(EventPayload(type: EventType.event(screen, event), data: data))

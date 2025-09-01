@@ -29,11 +29,11 @@ public class Logging {
     ///   - message: The message appdto log.
     ///   - data: An array of optional ``LogData`` allowing extra private and public information to be logged.
     ///   - type: The type of log to use (defaults to `.default` [notice]).
-    ///   - context: The ``LoggerContext`` containing the  coresponding logger to the correct Category (defaults to `.app`).
+    ///   - context: The ``LoggerContext`` containing the  coresponding logger to the correct Category (defaults to `.default`).
     ///   - fileName: The filename the logging was actioned in.
     ///   - functionName: The function name the logging was actioned in.
     ///   - lineNumber: The line number the logging was actioned in.
-    static func log(_ message: Any, data: [LogData] = [], type: OSLogType = .default, context: LoggerContext = .app, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
+    static func log(_ message: Any, data: [LogData] = [], type: OSLogType = .default, context: LoggerContext = .default, fileName: String = #file, functionName: String = #function, lineNumber: Int = #line) {
         // Don't log anything below the current log level
         guard type.level >= Self.logLevel.level else { return }
 
