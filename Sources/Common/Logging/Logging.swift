@@ -24,7 +24,6 @@ public class Logging {
     public static var eventRaised = PassthroughSubject<EventPayload, Never>()
 
     /// A central place to format logging called from the static helper methods.
-    ///
     /// - Parameters:
     ///   - message: The message appdto log.
     ///   - data: An array of optional ``LogData`` allowing extra private and public information to be logged.

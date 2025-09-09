@@ -22,5 +22,6 @@ struct ExampleApp: App {
 
 // MARK: - LoggerContext
 extension LoggerContext {
-    public static let example = LoggerContext(category: "example", icon: "📱")
+    /// The App ``LoggerContext`` to use for any code related to the Example App.
+    public static let app = LoggerContext(category: "app", icon: "📱")
 }

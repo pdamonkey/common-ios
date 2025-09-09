@@ -16,7 +16,7 @@ struct ContentView: View {
     @State private var keychainResponse: KeychainResponse?
     @State private var isLoading = false
 
-    let logFont = Font
+    private let logFont = Font
         .system(size: 12)
         .monospaced()
 
@@ -103,11 +103,11 @@ struct ContentView: View {
     private var loggingSection: some View {
         Section {
             Button(action: {
-                debug("debug message", context: .example)
-                info("info message", context: .example)
-                notice("notice message", context: .example)
-                raiseError(ExampleError.testError, message: "additional error message", context: .example)
-                fault(ExampleError.testFault, context: .example)
+                debug("debug message", context: .app)
+                info("info message", context: .app)
+                notice("notice message", context: .app)
+                raiseError(ExampleError.testError, message: "additional error message", context: .app)
+                fault(ExampleError.testFault, context: .app)
             }) {
                 Text("Test Logging")
                     .frame(maxWidth: .infinity)
@@ -116,7 +116,7 @@ struct ContentView: View {
             .controlSize(.large)
 
             Button(action: {
-                navigation(screen: .init(name: "example_screen"), context: .example)
+                navigation(screen: .init(name: "example_screen"), context: .app)
             }) {
                 Text("Test Analytics (Navigation)")
                     .frame(maxWidth: .infinity)
@@ -125,7 +125,7 @@ struct ContentView: View {
             .controlSize(.large)
 
             Button(action: {
-                action(screen: .init(name: "example_screen"), item: .init(name: "action_button"), action: .tap, data: .init(key: "value", value: 10), context: .example)
+                action(screen: .init(name: "example_screen"), item: .init(name: "action_button"), action: .tap, data: .init(key: "value", value: 10), context: .app)
             }) {
                 Text("Test Analytics (Action)")
                     .frame(maxWidth: .infinity)
@@ -134,7 +134,7 @@ struct ContentView: View {
             .controlSize(.large)
 
             Button(action: {
-                event(screen: .init(name: "example_screen"), event: .init(name: "event"), context: .example)
+                event(screen: .init(name: "example_screen"), event: .init(name: "event"), context: .app)
             }) {
                 Text("Test Analytics (Event)")
                     .frame(maxWidth: .infinity)
@@ -303,7 +303,7 @@ struct ContentView: View {
             networkResponse = try await Network.get(url: URL(string: "https://does-not-exist.com")!)
         } catch {
             networkError = error as? Network.Error
-            raiseError(error, context: .example)
+            raiseError(error, context: .app)
         }
 
         isLoading = false
@@ -316,7 +316,7 @@ struct ContentView: View {
             networkResponse = try await Network.get(url: URL(string: "https://postman-echo.com/status/500")!)
         } catch {
             networkError = error as? Network.Error
-            raiseError(error, context: .example)
+            raiseError(error, context: .app)
         }
 
         isLoading = false
@@ -327,10 +327,10 @@ struct ContentView: View {
 
         Task {
             guard let store = try? OSLogStore(scope: .currentProcessIdentifier) else {
-                debug("Could not retrieve logs", context: .example); return
+                debug("Could not retrieve logs", context: .app); return
             }
 
-            debug("Showing logs", context: .example)
+            debug("Showing logs", context: .app)
             let logEntries = try? store.getEntries(at: nil, matching: NSPredicate(format: #"subsystem == "\#(LoggerContext.subsystem)""#)).compactMap{ $0 as? OSLogEntryLog }
 
             isLoading = false
