@@ -51,4 +51,4 @@ jobs:
     with:
       sdk-name: ${{ needs.check-trigger.outputs.SDK_NAME }}
     secrets:
-      secretARN: ${{ secrets.AWS_S3_ODIC_ARN }}
+      secretARN: ${{ secrets.AWS_S3_OIDC_ARN }}

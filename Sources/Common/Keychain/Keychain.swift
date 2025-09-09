@@ -9,10 +9,9 @@ import Foundation
 import Security
 
 public final class Keychain {
-    /// Retrieve a String value for a key inside the Keychain.
-    ///
+    /// Retrieve a `String` value for a key inside the Keychain.
     /// - Parameter key: The key to retrieve the value from.
-    /// - Returns: the ``String`` value associated with the key.
+    /// - Returns: The ``String`` value associated with the key.
     public static func retrieveString(key: String) async throws -> String {
         let valueData: Data = try await retrieve(key: key)
 
@@ -23,10 +22,9 @@ public final class Keychain {
         return value
     }
 
-    /// Retrieve a Data value for a key inside the Keychain.
-    ///
+    /// Retrieve a `Data` value for a key inside the Keychain.
     /// - Parameter key: The key to retrieve the value from.
-    /// - Returns: the ``Data`` value associated with the key.
+    /// - Returns: The ``Data`` value associated with the key.
     public static func retrieve(key: String) async throws -> Data {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -58,20 +56,18 @@ public final class Keychain {
         }
     }
 
-    /// Store a String value for a key into the Keychain.
-    ///
+    /// Store a `String` value for a key into the Keychain.
     /// - Parameters:
-    ///   - value: the ``String`` value to store.
+    ///   - value: The ``String`` value to store.
     ///   - key: The key to store the value under.
     public static func store(value: String, key: String) async throws {
         guard let data = value.data(using: .utf8) else { throw Error.badData }
         try await store(value: data, key: key)
     }
 
-    /// Store a Data value for a key into the Keychain.
-    ///
+    /// Store a `Data` value for a key into the Keychain.
     /// - Parameters:
-    ///   - value: the ``Data`` value to store.
+    ///   - value: The ``Data`` value to store.
     ///   - key: The key to store the value under.
     public static func store(value: Data, key: String) async throws {
         guard value.isEmpty == false else {
@@ -97,20 +93,18 @@ public final class Keychain {
         }
     }
 
-    /// Update a String value for a key inside the Keychain.
-    ///
+    /// Update a `String` value for a key inside the Keychain.
     /// - Parameters:
-    ///   - value: the ``String`` value to store.
+    ///   - value: The ``String`` value to store.
     ///   - key: The key to store the value under.
     public static func update(value: String, key: String) async throws {
         guard let data = value.data(using: .utf8) else { throw Error.badData }
         try await update(value: data, key: key)
     }
 
-    /// Update a Data value for a key inside the Keychain.
-    ///
+    /// Update a `Data` value for a key inside the Keychain.
     /// - Parameters:
-    ///   - value: the ``Data`` value to store.
+    ///   - value: The ``Data`` value to store.
     ///   - key: The key to store the value under.
     public static func update(value: Data, key: String) async throws {
         let query: [String: Any] = [
@@ -136,7 +130,6 @@ public final class Keychain {
     }
 
     /// Delete a value for a key from the Keychain.
-    ///
     /// - Parameter key: The key to store the value under.
     public static func delete(key: String) async throws {
         let query: [String: Any] = [
@@ -157,7 +150,7 @@ public final class Keychain {
         }
     }
 
-    /// Retrieve the current bundle identifier to be used as the Keychain account..
+    /// Retrieve the current bundle identifier to be used as the Keychain account.
     private static let account: String = {
         Bundle.main.bundleIdentifier ?? "none"
     }()

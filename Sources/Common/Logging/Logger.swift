@@ -6,13 +6,22 @@ import os.log
     let logger: Logger
     let icon: String
 
+    /// Initialiser for a ``LoggerContext`` item.
+    /// - Parameters:
+    ///   - cateogry: The cateogry used for this context.
+    ///   - icon: An icon to visually reperesent this cateogry.
     public init(category: String, icon: String) {
         self.logger = Logger(subsystem: Self.subsystem, category: category)
         self.icon = icon
     }
 
+    /// The default ``LoggerContext`` to use if no context has been supplied.
     public static let `default` = LoggerContext(category: "app", icon: "🪵")
+
+    /// A Keychain ``LoggerContext`` to be used for any logging provided by the Keychain feature.
     public static let keychain = LoggerContext(category: "keychain", icon: "🔐")
+
+    /// A Network ``LoggerContext`` to be used for any logging provided by the Network feature.
     public static let network = LoggerContext(category: "network", icon: "🌐")
 
     /// Use the main subsystem for consistant logging.
@@ -22,7 +31,6 @@ import os.log
 // MARK: - Static log methods
 
 /// Log a `debug` message.
-///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
@@ -35,7 +43,6 @@ import os.log
 }
 
 /// Log an `info` message.
-///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
@@ -48,7 +55,6 @@ import os.log
 }
 
 /// Log a `notice` message.
-///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
@@ -62,7 +68,6 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log an `error` message.
-///
 /// - Parameters:
 ///   - error: The error to log.
 ///   - message: The optional message to log.
@@ -77,7 +82,6 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log a `fault` message.
-///
 /// - Parameters:
 ///   - error: The error to log.
 ///   - message: The optional message to log.
@@ -92,7 +96,6 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log a message.
-///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
@@ -106,7 +109,6 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log a navigation analytics event.
-///
 /// - Parameters:
 ///   - screen: The screen that has been displayed.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
@@ -120,7 +122,6 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log an action analytics event.
-///
 /// - Parameters:
 ///   - screen: The ``Screen`` the action is performed on.
 ///   - action: The ``Action`` used for the action event.
@@ -136,7 +137,6 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log an analytics event.
-///
 /// - Parameters:
 ///   - screen: The ``Screen`` the action is performed on.
 ///   - event: The ``Event`` actioned.
@@ -152,10 +152,10 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Format error text including optional message string.
-///
 /// - Parameters:
 ///   - error: The error being formatted.
 ///   - message: The optional message to add to the error description.
+/// - Returns: A string repressenting the `Error`, using `LocalizedError` if available.
 private func formattedErrorMessage(error: Error, message: String?) -> String {
     var errorDescription = "\(error)"
 
@@ -223,8 +223,13 @@ public enum EventType {
             self.name = name
         }
 
+        /// The `rowSelected` action is used when selecting rows in a `Table` or `List`.
         public static let rowSelected = Action(name: "row_selected")
+
+        /// The `tap` action is used when tapping on a `Button` or other screen element.
         public static let tap = Action(name: "tapped")
+
+        /// The `valueChanged` action is used when a value of an item has changed, such as a `SegmentedControl`.
         public static let valueChanged = Action(name: "value_changed")
     }
 
@@ -233,8 +238,7 @@ public enum EventType {
         public let name: String
         public let value: String?
 
-        /// Initialise a new ``Event`` type
-        ///
+        /// Initialise a new ``Event`` type.
         /// - Parameters:
         ///   - name: The name for the event.
         ///   - value: An optional value for the event.
@@ -250,6 +254,7 @@ public struct EventPayload {
     public let type: EventType
     public let data: [LogData]
 
+    /// Converts the array of ``LogData`` elements into a dictionary, adding a default `Key` if required.
     public var additionalParameters: [String: Any] {
         var keyIndex = 0
         let userInfo: [String: Any] = data.reduce(into: [:]) { result, data in
@@ -267,6 +272,7 @@ public struct ErrorPayload {
     public let message: String?
     public let data: [LogData]
 
+    /// Converts the array of ``LogData`` elements into a dictionary, adding a default `Key` if required.
     public var userInfo: [String: String] {
         var keyIndex = 0
         var userInfo: [String: String] = data.public.reduce(into: [:]) { result, data in

@@ -32,10 +32,37 @@ jobs:
       BRANCH_NAME: ${{ github.head_ref || github.ref_name }} 
       SHOW_FULL_LOGS_FOR_FAILURE: true
     steps:
+      - name: Retrieve GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+          owner: Enigmatic-Smile
+          repositories: |
+            common-ios
+            singleid-ios
+          permission-contents: write
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Configure .netrc for github.com
+        uses: extractions/netrc@v2
+        with:
+          machine: github.com
+          username: x-access-token
+          password: ${{ steps.app-token.outputs.token }}
+
+      - name: Configure .netrc for api.github.com
+        uses: extractions/netrc@v2
+        with:
+          machine: api.github.com
+          username: x-access-token
+          password: ${{ steps.app-token.outputs.token }}
 
       - name: Retrieve branch type
         id: retrieve-branch-type
@@ -44,8 +71,11 @@ jobs:
           jira-prefix: ${{ inputs.jira-prefix }}
           branch-override: ${{ inputs.branch-override }}
 
-      - name: Select Xcode 16.3
-        run: sudo xcode-select -s /Applications/Xcode_16.3.app/Contents/Developer
+      - name: Select Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+
+      - name: Run Package Unit Tests
+        run: swift test
 
       - name: Install Apple provisioning profile
         env:
@@ -151,32 +181,19 @@ jobs:
           name: ipa-ad-hoc
           if-no-files-found: error
 
-      - name: Retrieve GitHub App Token
+      - name: Commit Version Update
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
-        id: app-token
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ secrets.app-id }}
-          private-key: ${{ secrets.app-private-key }}
-          
-      - name: Identify App Actor
         run: |
-          curl -s -H "Authorization: Bearer ${{ steps.app-token.outputs.token }}" \
-              https://api.github.com/user | jq
-
-      #- name: Commit Version Update
-      #  if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
-      #  run: |
-      #    if ! git diff --quiet Example/Example.xcodeproj/project.pbxproj; then
-      #      git config user.name  "github-actions[bot]"
-      #      git config user.email "github-actions[bot]@enigmaticsmile.com"
-      #      git add Example/Example.xcodeproj/project.pbxproj
-      #      git commit -m "Update App version to $UPDATED_VERSION"
-      #      git push https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }} HEAD:main
-      #      echo "App version updated to $UPDATED_VERSION"
-      #    else
-      #      echo "No App version change required"
-      #    fi
+          if ! git diff --quiet Example/Example.xcodeproj/project.pbxproj; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "github-actions[bot]@enigmaticsmile.com"
+            git add Example/Example.xcodeproj/project.pbxproj
+            git commit -m "Update App version to $UPDATED_VERSION"
+            git push https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository }} HEAD:main
+            echo "App version updated to $UPDATED_VERSION"
+          else
+            echo "No App version change required"
+          fi
 
       - name: Tag Release
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
