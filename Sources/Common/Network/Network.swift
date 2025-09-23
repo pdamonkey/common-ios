@@ -103,6 +103,10 @@ public class Network {
 
             await debug("Response", data: url.log("path"), httpResponse.statusCode.log("status_code"), context: .network)
 
+            if httpResponse.statusCode == 204, let emptyData = "{}".data(using: .utf8) {
+                return try decoder.decode(T.self, from: emptyData)
+            }
+
             return try decoder.decode(T.self, from: data)
         } catch let decodingError as DecodingError {
             throw Error.decodingError(decodingError)

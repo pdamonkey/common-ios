@@ -185,6 +185,8 @@ jobs:
         if: ${{ steps.retrieve-branch-type.outputs.branch-name == 'main' }}
         run: |
           if ! git diff --quiet Example/Example.xcodeproj/project.pbxproj; then
+            UPDATED_VERSION=${{ steps.retrieve-branch-type.outputs.reference }}
+
             git config user.name  "github-actions[bot]"
             git config user.email "github-actions[bot]@enigmaticsmile.com"
             git add Example/Example.xcodeproj/project.pbxproj
