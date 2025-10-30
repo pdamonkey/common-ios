@@ -97,11 +97,11 @@ public class Network {
                 throw Error.invalidServerResponse
             }
 
+            await debug("Response", data: url.log("path"), httpResponse.statusCode.log("status_code"), context: .network)
+
             guard 200...299 ~= httpResponse.statusCode else {
                 throw Error.serverError(data, httpResponse)
             }
-
-            await debug("Response", data: url.log("path"), httpResponse.statusCode.log("status_code"), context: .network)
 
             if httpResponse.statusCode == 204, let emptyData = "{}".data(using: .utf8) {
                 return try decoder.decode(T.self, from: emptyData)
