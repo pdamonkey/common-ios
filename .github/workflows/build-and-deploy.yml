@@ -23,6 +23,11 @@ jobs:
       JIRA_PREFIX: ${{ vars.JIRA_PREFIX }}
       BRANCH_OVERRIDE: ${{ steps.check-trigger.outputs.BRANCH_OVERRIDE }}
     steps:
+      - name: Discard closed and unmerged PRs
+        if: ${{ github.event.pull_request.state == 'closed' && github.event.pull_request.merged == false }}
+        run: |
+          exit 1
+
       - name: Check trigger
         id: check-trigger
         if: ${{ github.event.pull_request.state == 'closed' }}
