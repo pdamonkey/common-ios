@@ -71,8 +71,8 @@ jobs:
           jira-prefix: ${{ inputs.jira-prefix }}
           branch-override: ${{ inputs.branch-override }}
 
-      - name: Select Xcode 16.4
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+      - name: Select Xcode 26.0.1
+        run: sudo xcode-select -s /Applications/Xcode_26.0.1.app/Contents/Developer
 
       - name: Run Package Unit Tests
         run: swift test
