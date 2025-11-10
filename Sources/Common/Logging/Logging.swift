@@ -2,33 +2,31 @@ import Foundation
 import OSLog
 import Combine
 
-/// Log helper class, used to standardise logging and provide easier ways to log private/public information using ``LogData``.
+/// Provides a global and standardised logging system using OSLog.
+///
+/// A ``logLevel`` is set, so only logs of that level or higher are shown. This defaults to `default` but can be changed, especially useful on debug builds when more logging is useful.
+///
+/// Some `PassthroughSubject` values available to be subscribed to in order to detect if any `errors`, `faults` or `analytics` have been raised using the logging system.
 @MainActor
 public class Logging {
-    /// Minimum level of logs to produce (defaults to `.default`, but can be overridden).
+    /// Minimum level of logs to produce (defaults to `default`, but can be overridden).
     public static var logLevel: OSLogType = .default
 
-    /// Inidates whether verbose logging is turned on for API Requests, defaults to `false`.
-    public static var showVerboseRequests = false
-
-    /// Inidates whether verbose logging is turned on for API Responses, defaults to `false`.
-    public static var showVerboseResponses = false
-
-    /// Allows us to bubble up the error to any listener.
+    /// Allows any `errors` to be sent to any listeners.
     public static var errorRaised = PassthroughSubject<ErrorPayload, Never>()
 
-    /// Allows us to bubble up the fault to any listener.
+    /// Allows any `faults` to be sent to any listeners.
     public static var faultRaised = PassthroughSubject<ErrorPayload, Never>()
 
-    /// Allows us to bubble up the fault to any listener.
+    /// Allows any `events` to be sent to any listeners.
     public static var eventRaised = PassthroughSubject<EventPayload, Never>()
 
     /// A central place to format logging called from the static helper methods.
     /// - Parameters:
     ///   - message: The message appdto log.
     ///   - data: An array of optional ``LogData`` allowing extra private and public information to be logged.
-    ///   - type: The type of log to use (defaults to `.default` [notice]).
-    ///   - context: The ``LoggerContext`` containing the  coresponding logger to the correct Category (defaults to `.default`).
+    ///   - type: The type of log to use (defaults to `default` which is shown as `notice`).
+    ///   - context: The ``LoggerContext`` containing the  coresponding logger to the correct Category (defaults to `default`).
     ///   - fileName: The filename the logging was actioned in.
     ///   - functionName: The function name the logging was actioned in.
     ///   - lineNumber: The line number the logging was actioned in.
@@ -51,6 +49,7 @@ public class Logging {
 }
 
 // MARK: - OSLogType
+/// Extension to add an ordered log level and icon to the type.
 extension OSLogType {
     /// The level order of the log type used for filtering out lower log levels.
     var level: Int {

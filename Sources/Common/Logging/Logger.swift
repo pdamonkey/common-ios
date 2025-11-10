@@ -1,40 +1,17 @@
 import Foundation
 import os.log
 
-// MARK: - LoggerContext
-@MainActor public struct LoggerContext {
-    let logger: Logger
-    let icon: String
-
-    /// Initialiser for a ``LoggerContext`` item.
-    /// - Parameters:
-    ///   - cateogry: The cateogry used for this context.
-    ///   - icon: An icon to visually reperesent this cateogry.
-    public init(category: String, icon: String) {
-        self.logger = Logger(subsystem: Self.subsystem, category: category)
-        self.icon = icon
-    }
-
-    /// The default ``LoggerContext`` to use if no context has been supplied.
-    public static let `default` = LoggerContext(category: "app", icon: "🪵")
-
-    /// A Keychain ``LoggerContext`` to be used for any logging provided by the Keychain feature.
-    public static let keychain = LoggerContext(category: "keychain", icon: "🔐")
-
-    /// A Network ``LoggerContext`` to be used for any logging provided by the Network feature.
-    public static let network = LoggerContext(category: "network", icon: "🌐")
-
-    /// Use the main subsystem for consistant logging.
-    public private(set) static var subsystem = Bundle.main.bundleIdentifier ?? "none"
-}
-
-// MARK: - Static log methods
-
 /// Log a `debug` message.
+///
+/// Example:
+/// ```swift
+/// debug("Something has happened", context: .app)
+/// ```
+///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -43,10 +20,16 @@ import os.log
 }
 
 /// Log an `info` message.
+///
+/// Example:
+/// ```swift
+/// info("Something has happened", context: .app)
+/// ```
+///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -55,10 +38,16 @@ import os.log
 }
 
 /// Log a `notice` message.
+///
+/// Example:
+/// ```swift
+/// notice("Something has happened", context: .app)
+/// ```
+///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -68,11 +57,17 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log an `error` message.
+///
+/// Example:
+/// ```swift
+/// raiseError(error, context: .app)
+/// ```
+///
 /// - Parameters:
 ///   - error: The error to log.
 ///   - message: The optional message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -82,11 +77,17 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log a `fault` message.
+///
+/// Example:
+/// ```swift
+/// raiseFault(error, context: .app)
+/// ```
+///
 /// - Parameters:
 ///   - error: The error to log.
 ///   - message: The optional message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -96,11 +97,17 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log a message.
+///
+/// Example:
+/// ```swift
+/// log("The user has logged in", data: username.log("username"), type: .info, context: .app)
+/// ```
+///
 /// - Parameters:
 ///   - message: The message to log.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - type: The type of log to use (defaults to `.default`).
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - type: The type of log to use (defaults to `default`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -108,11 +115,18 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
     Logging.log(message, data: data, type: type, context: context, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 }
 
-/// Log a navigation analytics event.
+/// Log a navigation analytics **navigation** event.
+///
+/// Example:
+/// ```swift
+/// let screen = EventType.Screen(name: "screen")
+/// navigation(screen: screen, context: .app)
+/// ```
+///
 /// - Parameters:
-///   - screen: The screen that has been displayed.
+///   - screen: The ``EventType/Screen`` that has been displayed.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -121,12 +135,21 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
     Logging.eventRaised.send(EventPayload(type: EventType.navigation(screen), data: data))
 }
 
-/// Log an action analytics event.
+/// Log an action analytics **action** event.
+///
+/// Example:
+/// ```swift
+/// let screen = EventType.Screen(name: "screen")
+/// let item = EventType.Item(name: "button")
+/// action(screen: screen, item: item, action: .tap, context: .app)
+/// ```
+///
 /// - Parameters:
-///   - screen: The ``Screen`` the action is performed on.
-///   - action: The ``Action`` used for the action event.
+///   - screen: The ``EventType/Screen`` the action is performed on.
+///   - action: The ``EventType/Action`` used for the action event.
+///   - item: The ``EventType/Item`` the action is performed on.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -137,11 +160,19 @@ public func notice(_ message: String, data: LogData..., context: LoggerContext =
 }
 
 /// Log an analytics event.
+///
+/// Example:
+/// ```swift
+/// let screen = EventType.Screen(name: "screen")
+/// let onboardingComplete = EventType.Event(name: "onboarding_complete")
+/// event(screen: screen, event: onboardingComplete, context: .app)
+/// ```
+///
 /// - Parameters:
-///   - screen: The ``Screen`` the action is performed on.
-///   - event: The ``Event`` actioned.
+///   - screen: The ``EventType/Screen`` the action is performed on.
+///   - event: The ``EventType/Event`` actioned.
 ///   - data: A variadic property of ``LogData`` allowing extra private and public information to be logged.
-///   - logger: The Logger type coresponding to the correct Category (defaults to `.app`).
+///   - context: The ``LoggerContext`` type coresponding to the logging context (defaults to `default`).
 ///   - fileName: The filename the logging was actioned in.
 ///   - functionName: The function name the logging was actioned in.
 ///   - lineNumber: The line number the logging was actioned in.
@@ -170,13 +201,24 @@ private func formattedErrorMessage(error: Error, message: String?) -> String {
     }
 }
 
-/// Used to determine what type of event is being raised.
+/// An event type which is used to determine what type of event is being raised.
+///
+/// ## Topics
+///
+/// ### Event Types
+///
+/// ``action(_:_:_:)``
+/// ``event(_:_:)``
+/// ``navigation(_:)``
 public enum EventType {
+    /// Used to log when an action has been performed, including the screen, item and action type.
     case action(Screen, Item, Action)
+    /// Used to log when a custom event has been performed, including the optional screen if appropriate.
     case event(Screen?, Event)
+    /// Used to log when a navigation has been performed, including the screen.
     case navigation(Screen)
 
-    /// An emoji icon used to identify the different types of event.
+    /// An emoji icon used to identify the event type.
     var icon: String {
         switch self {
         case .action: "🎯"
@@ -185,11 +227,17 @@ public enum EventType {
         }
     }
 
-    /// A screen used for handling screen based analytics.
+    /// A screen used to describe the screen used for the analytics event.
     public struct Screen: Equatable {
+        /// The name of the screen.
         public let name: String
 
-        /// Initialise a new ``Screen`` type
+        /// Initialize a new ``Screen`` type
+        ///
+        /// Initialization example:
+        /// ```swift
+        /// let welcomeScreen = Screen(name: "welcome")
+        /// ```
         ///
         /// - Parameters:
         ///   - name: The name for this screen.
@@ -198,11 +246,17 @@ public enum EventType {
         }
     }
 
-    /// An item an action has been performed on.
+    /// An item used to describe the item an action was performed on.
     public struct Item: Equatable {
+        /// The name of the item.
         public let name: String
 
-        /// Initialise a new ``Item`` type
+        /// Initialize a new ``Item`` type
+        ///
+        /// Initialization example:
+        /// ```swift
+        /// let buttonItem = Item(name: "button")
+        /// ```
         ///
         /// - Parameters:
         ///   - name: The name for the item.
@@ -211,11 +265,17 @@ public enum EventType {
         }
     }
 
-    /// An action used for handling screen based action analytics.
+    /// An action used to describe what type of action was performed on the analytics event.
     @MainActor public struct Action: Equatable {
+        /// The name of the action.
         public let name: String
 
-        /// Initialise a new ``Action`` type
+        /// Initialize a new ``Action`` type
+        ///
+        /// Initialization example:
+        /// ```swift
+        /// let tapAction = Action(name: "tapped")
+        /// ```
         ///
         /// - Parameters:
         ///   - name: The name for this action.
@@ -233,12 +293,20 @@ public enum EventType {
         public static let valueChanged = Action(name: "value_changed")
     }
 
-    /// An Event that has been performed.
+    /// An customer analytcs event that has been performed.
     public struct Event: Equatable {
+        /// The name of the custom event.
         public let name: String
+        /// An optional value that cna be stored against the custom event.
         public let value: String?
 
-        /// Initialise a new ``Event`` type.
+        /// Initialize a new ``Event`` type.
+        ///
+        /// Initialization example:
+        /// ```swift
+        /// let onboardingEvent = Event(name: "onboarding_completed")
+        /// ```
+        ///
         /// - Parameters:
         ///   - name: The name for the event.
         ///   - value: An optional value for the event.
@@ -249,7 +317,7 @@ public enum EventType {
     }
 }
 
-/// Playload used when raising an `Event`.
+/// Playload used when raising an ``EventType``.
 public struct EventPayload {
     public let type: EventType
     public let data: [LogData]

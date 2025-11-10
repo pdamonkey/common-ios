@@ -8,10 +8,14 @@
 import Foundation
 import Security
 
+/// A Swift Keychain wrapper.
+///
+/// Allows setting. retrieving and deleting secure items associated with a key.
 public final class Keychain {
-    /// Retrieve a `String` value for a key inside the Keychain.
-    /// - Parameter key: The key to retrieve the value from.
-    /// - Returns: The ``String`` value associated with the key.
+    /// Retrieve a `String` value for a key from the Keychain.
+    /// - Parameter key: The key representing the stored string.
+    /// - Returns: The `String` value associated with the key.
+    /// - Throws: ``Keychain/Error``
     public static func retrieveString(key: String) async throws -> String {
         let valueData: Data = try await retrieve(key: key)
 
@@ -22,9 +26,23 @@ public final class Keychain {
         return value
     }
 
-    /// Retrieve a `Data` value for a key inside the Keychain.
-    /// - Parameter key: The key to retrieve the value from.
-    /// - Returns: The ``Data`` value associated with the key.
+    /// Retrieve a `Decodable` item for a key from the Keychain.
+    /// - Parameter key: The key representing the stored item.
+    /// - Returns: The decoded item associated with the key.
+    /// - Throws: ``Keychain/Error``
+    public static func retrieve<Item: Decodable>(key: String) async throws -> Item {
+        let data: Data = try await retrieve(key: key)
+
+        guard let item = try? JSONDecoder().decode(Item.self, from: data) else {
+            throw Error.unableToDecode
+        }
+
+        return item
+    }
+
+    /// Retrieve a `Data` value for a key from the Keychain.
+    /// - Parameter key: The key representing the stored data.
+    /// - Returns: The `Data` value associated with the key.
     public static func retrieve(key: String) async throws -> Data {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -56,19 +74,28 @@ public final class Keychain {
         }
     }
 
-    /// Store a `String` value for a key into the Keychain.
+    /// Store a `String` value for a key in the Keychain.
     /// - Parameters:
-    ///   - value: The ``String`` value to store.
-    ///   - key: The key to store the value under.
+    ///   - value: The `String` value to store.
+    ///   - key: The key representing the stored string.
     public static func store(value: String, key: String) async throws {
         guard let data = value.data(using: .utf8) else { throw Error.badData }
         try await store(value: data, key: key)
     }
 
+    /// Store an `Encodable` item for a key into the Keychain.
+    /// - Parameters:
+    ///   - item: An item to store which conforms to the `Encodable` protocol.
+    ///   - key: The key representing the stored item.
+    public static func store<Item: Encodable>(item: Item, key: String) async throws {
+        let data = try JSONEncoder().encode(item)
+        try await store(value: data, key: key)
+    }
+
     /// Store a `Data` value for a key into the Keychain.
     /// - Parameters:
-    ///   - value: The ``Data`` value to store.
-    ///   - key: The key to store the value under.
+    ///   - value: The `Data` value to store.
+    ///   - key: The key representing the stored data.
     public static func store(value: Data, key: String) async throws {
         guard value.isEmpty == false else {
             try await delete(key: key); return
@@ -93,19 +120,19 @@ public final class Keychain {
         }
     }
 
-    /// Update a `String` value for a key inside the Keychain.
+    /// Update a `String` value for a key in the Keychain.
     /// - Parameters:
-    ///   - value: The ``String`` value to store.
-    ///   - key: The key to store the value under.
+    ///   - value: The `String` value to store.
+    ///   - key: The key representing the stored string.
     public static func update(value: String, key: String) async throws {
         guard let data = value.data(using: .utf8) else { throw Error.badData }
         try await update(value: data, key: key)
     }
 
-    /// Update a `Data` value for a key inside the Keychain.
+    /// Update a `Data` value for a key in the Keychain.
     /// - Parameters:
-    ///   - value: The ``Data`` value to store.
-    ///   - key: The key to store the value under.
+    ///   - value: The `Data` value to store.
+    ///   - key: The key to represent the stored data.
     public static func update(value: Data, key: String) async throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -130,7 +157,7 @@ public final class Keychain {
     }
 
     /// Delete a value for a key from the Keychain.
-    /// - Parameter key: The key to store the value under.
+    /// - Parameter key: The key representing the stored item.
     public static func delete(key: String) async throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -156,10 +183,27 @@ public final class Keychain {
     }()
 
     // MARK: - Error
+    /// A localised error enum for throwing errors within the ``Keychain`` methods.
+    ///
+    /// ## Topics
+    ///
+    /// ### Errors
+    ///
+    /// - ``badData``
+    /// - ``itemNotFound``
+    /// - ``unableToConvertToString``
+    /// - ``unableToDecode``
+    /// - ``servicesError(status:)``
     public enum Error: LocalizedError, Equatable {
+        /// Bad data was encountered while converting the value into data.
         case badData
+        /// The expected item was not found.
         case itemNotFound
+        /// Unable to convert the value to a `String`.
         case unableToConvertToString
+        /// Unable to decode the stored value.
+        case unableToDecode
+        /// A Keychain services error was received.
         case servicesError(status: OSStatus)
 
         public var errorDescription: String? {
@@ -167,6 +211,7 @@ public final class Keychain {
             case .badData: return "Bad data"
             case .itemNotFound: return "Item not found"
             case .unableToConvertToString: return "Unable to convert to string"
+            case .unableToDecode: return "Unable to decode the item"
             case .servicesError(status: let status):
                 if let errorMessage = SecCopyErrorMessageString(status, nil) {
                     return String(errorMessage)

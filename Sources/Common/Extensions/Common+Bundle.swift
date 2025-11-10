@@ -8,7 +8,7 @@
 import Foundation
 
 extension Bundle {
-    /// The short version number of the app from the Info plist.
+    /// The short version number of the app retireved from the Info plist.
     public var version: String {
         infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     }
