@@ -1,52 +1,70 @@
 import Foundation
 
 /// A structure to store data to be passed into the logging system.
+///
+/// For data security, all log data is **private** by default which will hide the values from public logs, but will be visible while debugging through Xcode. Anything that is safe to show and would be useful within the logs should have the ``isPublic`` property set to `true`.
+///
+/// Some examples:
+/// ```swift
+/// LogData("Value")
+/// LogData(key: "apiKey", value: "****S92k")
+/// LogData(key: "success", value: true, isPublic: true)
+/// ```
+///
+/// The same examples using some of the included extensions:
+/// ```swift
+/// "Value".log()
+/// "****S92k".log(key: "apiKey")
+/// true.log(key: "success", isPublic: true)
+/// ```
 public struct LogData: CustomStringConvertible {
     let key: String?
     let value: Any
     let isPublic: Bool
 
-    /// Initialiser of an item of ``LogData``.
+    /// Initializer of an item of ``LogData``.
     /// - Parameters:
     ///   - key: An optional key assigned to the value.
     ///   - value: The value to be logged.
-    ///   - isPublic: Whether the value will be publically visible in the debug logs (always visible if debugging through Xcode).
+    ///   - isPublic: Whether the value will be publically visible within the logs.
     public init(key: String? = nil, value: Any, isPublic: Bool = false) {
         self.key = key
         self.value = value
         self.isPublic = isPublic
     }
 
-    /// The description desplayed within the log.
+    /// The description of the logged data.
     public var description: String {
         "\(isPublic == false ? "🔐" : "")\(key != nil ? "\(key!):" : "")\(value)"
     }
 }
 
 // MARK: - Array helper methods
+/// Extensions of the array type for working with an array of ``LogData`` elements.
 public extension Array where Element == LogData {
-    /// An array of all `Private` ``LogData`` elements.
+    /// An array of all **Private** ``LogData`` elements.
     var `private`: [LogData] {
         filter { $0.isPublic == false }
     }
 
-    /// An array of all `Public` ``LogData`` elements.
+    /// An array of all **Public** ``LogData`` elements.
     var `public`: [LogData] {
         filter { $0.isPublic }
     }
 
-    /// Indicates whether the ``LogData`` element is `Private`.
+    /// Indicates whether the ``LogData`` element is **Private**.
     var hasPrivate: Bool {
         `private`.isEmpty == false
     }
 
-    /// Indicates whether the ``LogData`` element is `Public`.
+    /// Indicates whether the ``LogData`` element is **Public**.
     var hasPublic: Bool {
         `public`.isEmpty == false
     }
 }
 
 // MARK: - StringInterpolation
+/// Extension methods for String interpolations of ``LogData`` values.
 extension String.StringInterpolation {
     /// Converts an array of ``LogData`` elements into a readable string format.
     /// - Parameter value: An array of ``LogData`` values to convert.
@@ -71,6 +89,7 @@ extension String.StringInterpolation {
 }
 
 // MARK: - String extension
+/// Extension for a `String` allowing easy conversion to a ``LogData`` item.
 public extension String {
     /// Converts a `String` into a ``LogData`` item.
     /// - Parameters:
@@ -83,6 +102,7 @@ public extension String {
 }
 
 // MARK: - Optional String extension
+/// Extension for an optional `String` allowing easy conversion to a ``LogData`` item.
 public extension String? {
     /// Converts an optional `String` into a ``LogData`` item.
     /// - Parameters:
@@ -95,6 +115,7 @@ public extension String? {
 }
 
 // MARK: - Numeric extension
+/// Extension for a `Numeric` type allowing easy conversion to a ``LogData`` item.
 public extension Numeric {
     /// Converts a `Numeric` value into a ``LogData`` item.
     /// - Parameters:
@@ -107,6 +128,7 @@ public extension Numeric {
 }
 
 // MARK: - Bool extension
+/// Extension for a `Bool` allowing easy conversion to a ``LogData`` item.
 public extension Bool {
     /// Converts a `Bool` value into a ``LogData`` item.
     /// - Parameters:
@@ -119,6 +141,7 @@ public extension Bool {
 }
 
 // MARK: - URL extension
+/// Extension for a `URL` allowing easy conversion to a ``LogData`` item.
 public extension URL {
     /// Converts a `URL` into a ``LogData`` item.
     /// - Parameters:
@@ -130,6 +153,7 @@ public extension URL {
     }
 }
 
+/// Extension for an optional `URL` allowing easy conversion to a ``LogData`` item.
 public extension URL? {
     /// Converts an optional `URL` into a ``LogData`` item.
     /// - Parameters:
@@ -146,6 +170,7 @@ public extension URL? {
 }
 
 // MARK: - Encodable extension
+/// Extension for an `Encodable` item allowing easy conversion to a ``LogData`` item.
 public extension Encodable {
     /// Converts an `Encodable` type into a ``LogData`` item.
     /// - Parameters:
@@ -165,6 +190,7 @@ public extension Encodable {
 }
 
 // MARK: - LogData extension for [String: Any] dicitonary
+/// Extension for a `[String: Any]` dictionary allowing easy conversion to a ``LogData`` item.
 public extension [String: Any] {
     /// Converts a `[String: Any]` dictionary into a ``LogData`` item containing a `String` represenation of the dictionary as its value.
     /// - Parameters:
@@ -185,6 +211,7 @@ public extension [String: Any] {
     }
 }
 
+/// Extension for an optional `[String: Any]` dictionary allowing easy conversion to a ``LogData`` item.
 public extension [String: Any]? {
     /// Converts an optional `[String: Any]` dictionary into a ``LogData`` item containing a `String` represenation of the dictionary as its value.
     /// - Parameters:
@@ -201,6 +228,7 @@ public extension [String: Any]? {
 }
 
 // MARK: - LogData extension for [AnyHashable: Any] dicitonary
+/// Extension for a `[AnyHashable: Any]` dictionary allowing easy conversion to a ``LogData`` item.
 public extension [AnyHashable: Any] {
     /// Converts a `[AnyHashable: Any]` dictionary into a ``LogData`` item containing a `String` represenation of the dictionary as its value.
     /// - Parameters:
@@ -212,6 +240,7 @@ public extension [AnyHashable: Any] {
     }
 }
 
+/// Extension for an optional `[AnyHashable: Any]` dictionary allowing easy conversion to a ``LogData`` item.
 public extension [AnyHashable: Any]? {
     /// Converts an optional `[AnyHashable: Any]` dictionary into a ``LogData`` item containing a `String` represenation of the dictionary as its value.
     /// - Parameters:
@@ -228,6 +257,7 @@ public extension [AnyHashable: Any]? {
 }
 
 // MARK: - Error extension
+/// Extension for an `Error` allowing easy conversion to a ``LogData`` item.
 public extension Error {
     /// Converts an `Error` into a ``LogData`` item.
     /// - Parameters:
@@ -237,9 +267,4 @@ public extension Error {
     func log(_ key: String? = nil, isPublic: Bool = false) -> LogData {
         LogData(key: key, value: localizedDescription, isPublic: isPublic)
     }
-}
-
-// MARK: - LoggableData Protocol
-public protocol LoggableData {
-    func log(_ key: String?, isPublic: Bool) -> LogData
 }
