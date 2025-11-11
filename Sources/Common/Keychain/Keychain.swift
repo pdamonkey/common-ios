@@ -10,7 +10,7 @@ import Security
 
 /// A Swift Keychain wrapper.
 ///
-/// Allows setting. retrieving and deleting secure items associated with a key.
+/// Allows setting, retrieving and deleting secure items associated with a key.
 public final class Keychain {
     /// Retrieve a `String` value for a key from the Keychain.
     /// - Parameter key: The key representing the stored string.
