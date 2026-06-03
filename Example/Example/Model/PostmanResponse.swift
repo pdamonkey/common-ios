@@ -1,5 +1,5 @@
 //
-//  Response.swift
+//  PostmanResponse.swift
 //  Example
 //
 //  Created by Matthew Gallagher on 08/08/2025.

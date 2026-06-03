@@ -12,6 +12,9 @@ import Security
 ///
 /// Allows setting, retrieving and deleting secure items associated with a key.
 public final class Keychain {
+    /// Isolated background queue.
+    private static let queue = DispatchQueue(label: "com.pdamonkey.common.keychain", qos: .userInitiated)
+
     /// Retrieve a `String` value for a key from the Keychain.
     /// - Parameter key: The key representing the stored string.
     /// - Returns: The `String` value associated with the key.
@@ -24,6 +27,24 @@ public final class Keychain {
         }
 
         return value
+    }
+
+    /// Retrieve an `Int` value for a key from the Keychain.
+    /// - Parameter key: The key representing the stored string.
+    /// - Returns: The `Int` value associated with the key.
+    /// - Throws: ``Keychain/Error``
+    public static func retrieveInt(key: String) async throws -> Int {
+        let valueData: Data = try await retrieve(key: key)
+
+        guard let value = String(data: valueData, encoding: .utf8) else {
+            throw Error.unableToConvertToString
+        }
+
+        if let intValue = Int(value) {
+            return intValue
+        }
+
+        throw Error.unableToConvertToInt
     }
 
     /// Retrieve a `Decodable` item for a key from the Keychain.
@@ -44,33 +65,38 @@ public final class Keychain {
     /// - Parameter key: The key representing the stored data.
     /// - Returns: The `Data` value associated with the key.
     public static func retrieve(key: String) async throws -> Data {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: account,
-            kSecAttrService as String: key,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-            kSecReturnAttributes as String: true,
-            kSecReturnData as String: true
-        ]
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                let query: [String: Any] = [
+                    kSecClass as String: kSecClassGenericPassword,
+                    kSecAttrAccount as String: account,
+                    kSecAttrService as String: key,
+                    kSecMatchLimit as String: kSecMatchLimitOne,
+                    kSecReturnAttributes as String: true,
+                    kSecReturnData as String: true
+                ]
 
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
+                var item: CFTypeRef?
+                let status = SecItemCopyMatching(query as CFDictionary, &item)
 
-        switch status {
-        case errSecSuccess:
-            guard
-                let existingItem = item as? [String: Any],
-                let valueData = existingItem[kSecValueData as String] as? Data
-            else {
-                throw Error.unableToConvertToString
+                switch status {
+                case errSecSuccess:
+                    guard
+                        let existingItem = item as? [String: Any],
+                        let valueData = existingItem[kSecValueData as String] as? Data
+                    else {
+                        continuation.resume(throwing: Error.unableToConvertToString)
+                        return
+                    }
+
+                    Task { await debug("Secure value retreived", data: key.log("key"), context: .keychain) }
+                    continuation.resume(returning: valueData)
+                case errSecItemNotFound:
+                    continuation.resume(throwing: Error.itemNotFound)
+                default:
+                    continuation.resume(throwing: Error.servicesError(status: status))
+                }
             }
-
-            await debug("Secure value retreived", data: key.log("key"), context: .keychain)
-            return valueData
-        case errSecItemNotFound:
-            throw Error.itemNotFound
-        default:
-            throw Error.servicesError(status: status)
         }
     }
 
@@ -80,6 +106,15 @@ public final class Keychain {
     ///   - key: The key representing the stored string.
     public static func store(value: String, key: String) async throws {
         guard let data = value.data(using: .utf8) else { throw Error.badData }
+        try await store(value: data, key: key)
+    }
+
+    /// Store an `Int` value for a key in the Keychain.
+    /// - Parameters:
+    ///   - value: The `Int` value to store.
+    ///   - key: The key representing the stored string.
+    public static func store(value: Int, key: String) async throws {
+        guard let data = "\(value)".data(using: .utf8) else { throw Error.badData }
         try await store(value: data, key: key)
     }
 
@@ -199,6 +234,8 @@ public final class Keychain {
         case badData
         /// The expected item was not found.
         case itemNotFound
+        /// Unable to convert the value to an `Int`.
+        case unableToConvertToInt
         /// Unable to convert the value to a `String`.
         case unableToConvertToString
         /// Unable to decode the stored value.
@@ -210,6 +247,7 @@ public final class Keychain {
             switch self {
             case .badData: return "Bad data"
             case .itemNotFound: return "Item not found"
+            case .unableToConvertToInt: return "Unable to convert to Int"
             case .unableToConvertToString: return "Unable to convert to string"
             case .unableToDecode: return "Unable to decode the item"
             case .servicesError(status: let status):
@@ -222,3 +260,4 @@ public final class Keychain {
         }
     }
 }
+

@@ -1,3 +1,10 @@
+//
+//  LogData.swift
+//  Common
+//
+//  Created by Matthew Gallagher on 10/11/2025.
+//
+
 import Foundation
 
 /// A structure to store data to be passed into the logging system.
@@ -169,6 +176,19 @@ public extension URL? {
     }
 }
 
+// MARK: - Date extension
+/// Extension for a `Date` allowing easy conversion to a ``LogData`` item.
+public extension Date {
+    /// Converts a `Date` into a ``LogData`` item.
+    /// - Parameters:
+    ///   - key: The key to display alongside the string, defaults to `nil`.
+    ///   - isPublic: Whether the data item is public or not, defaults to `false`.
+    /// - Returns: The ``LogData`` item from the `Date` value.
+    func log(_ key: String? = nil, isPublic: Bool = false) -> LogData {
+        LogData(key: key, value: String(describing: self), isPublic: isPublic)
+    }
+}
+
 // MARK: - Encodable extension
 /// Extension for an `Encodable` item allowing easy conversion to a ``LogData`` item.
 public extension Encodable {
@@ -186,6 +206,19 @@ public extension Encodable {
         } else {
             return "<could not encode item>".log(key, isPublic: isPublic)
         }
+    }
+}
+
+// MARK: - CGRect extension
+/// Extension for a `CGRect` allowing easy conversion to a ``LogData`` item.
+public extension CGRect {
+    /// Converts a `URL` into a ``LogData`` item.
+    /// - Parameters:
+    ///   - key: The key to display alongside the string, defaults to `nil`.
+    ///   - isPublic: Whether the data item is public or not, defaults to `false`.
+    /// - Returns: The ``LogData`` item from the `URL` value.
+    func log(_ key: String? = nil, isPublic: Bool = false) -> LogData {
+        LogData(key: key, value: "{x=\(origin.x), y=\(origin.y), width=\(size.width), height=\(size.height)}", isPublic: isPublic)
     }
 }
 

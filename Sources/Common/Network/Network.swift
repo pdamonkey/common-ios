@@ -1,3 +1,10 @@
+//
+//  Network.swift
+//  Common
+//
+//  Created by Matthew Gallagher on 10/11/2025.
+//
+
 import Foundation
 
 /// A Network layer to help facilitate communication with REST endpoints.
@@ -20,9 +27,11 @@ public class Network {
     /// - Returns: A `Decodable` item.
     /// - Throws: ``Network/Error``
     public static func delete<T: Decodable>(url: URL, headers: [String: String]? = nil, responseType: T.Type = T.self, decoder: JSONDecoder? = nil,
-                                            keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate)
+                                            keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate,
+                                            fileName: String = #file, functionName: String = #function, lineNumber: Int = #line)
     async throws -> T {
-        try await performRequest(url: url, headers: headers, method: .delete, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy)
+        try await performRequest(url: url, headers: headers, method: .delete, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy,
+                                 fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     }
 
     /// Sends a `GET` request.
@@ -43,11 +52,41 @@ public class Network {
     /// - Returns: A `Decodable` item.
     /// - Throws: ``Network/Error``
     public static func get<T: Decodable>(url: URL, headers: [String: String]? = nil, responseType: T.Type = T.self, decoder: JSONDecoder? = nil,
-                                         keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate)
+                                         keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate,
+                                         fileName: String = #file, functionName: String = #function, lineNumber: Int = #line)
     async throws -> T {
-        try await performRequest(url: url, headers: headers, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy)
+        try await performRequest(url: url, headers: headers, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy, fileName: fileName,
+                                 functionName: functionName, lineNumber: lineNumber)
     }
-    
+
+    /// Sends a `POST` request.
+    ///
+    /// An example of using the **post** method:
+    /// ```swift
+    /// let url = URL(string: "https://postman-echo.com/post")!
+    /// let body = Body(body: "my body")
+    /// let response = try await Network.post(url: url, body: body)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - url: The URL of the request.
+    ///   - headers: An optional dictionary of headers required for the request.
+    ///   - body: An optional encodable body element if required by the request.
+    ///   - responseType: The type of decodable repsonse, required if not already identified by the return type.
+    ///   - decoder: An optional decoder to replace the default `JSONDecoder`.
+    ///   - keyDecodingStrategy: A custom `KeyDecodingStrategy` to replace the default value `useDefaultKeys`.
+    ///   - dateDecodingStratergy: A custom `DateDecodingStrategy` to replace the default value `deferredToDate`.
+    /// - Returns: A `Decodable` item.
+    /// - Throws: ``Network/Error``
+    public static func post<T: Decodable, Body: Encodable>(url: URL, headers: [String: String]? = nil, body: Body? = nil, responseType: T.Type = T.self, decoder: JSONDecoder? = nil,
+                                          keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate,
+                                          fileName: String = #file, functionName: String = #function, lineNumber: Int = #line)
+    async throws -> T {
+        let encodedBody = try JSONEncoder().encode(body)
+        return try await performRequest(url: url, headers: headers, body: encodedBody, method: .post, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy,
+                                 fileName: fileName, functionName: functionName, lineNumber: lineNumber)
+    }
+
     /// Sends a `POST` request.
     ///
     /// An example of using the **post** method:
@@ -67,10 +106,12 @@ public class Network {
     ///   - dateDecodingStratergy: A custom `DateDecodingStrategy` to replace the default value `deferredToDate`.
     /// - Returns: A `Decodable` item.
     /// - Throws: ``Network/Error``
-    public static func post<T: Decodable>(url: URL, headers: [String: String]? = nil, body: Data? = nil, responseType: T.Type = T.self, decoder: JSONDecoder? = nil,
-                                          keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate)
+    public static func post<T: Decodable>(url: URL, headers: [String: String]? = nil, body: Data, responseType: T.Type = T.self, decoder: JSONDecoder? = nil,
+                                          keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate,
+                                          fileName: String = #file, functionName: String = #function, lineNumber: Int = #line)
     async throws -> T {
-        try await performRequest(url: url, headers: headers, body: body, method: .post, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy)
+        try await performRequest(url: url, headers: headers, body: body, method: .post, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy,
+                                 fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     }
 
     /// Send a `PUT` request.
@@ -93,9 +134,11 @@ public class Network {
     /// - Returns: A `Decodable` item.
     /// - Throws: ``Network/Error``
     public static func put<T: Decodable>(url: URL, headers: [String: String]? = nil, body: Data? = nil, responseType: T.Type = T.self, decoder: JSONDecoder? = nil,
-                                         keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate)
+                                         keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate,
+                                         fileName: String = #file, functionName: String = #function, lineNumber: Int = #line)
     async throws -> T {
-        try await performRequest(url: url, headers: headers, body: body, method: .put, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy)
+        try await performRequest(url: url, headers: headers, body: body, method: .put, decoder: decoder, keyDecodingStrategy: keyDecodingStrategy, dateDecodingStratergy: dateDecodingStratergy,
+                                 fileName: fileName, functionName: functionName, lineNumber: lineNumber)
     }
 
     /// Perform a network request.
@@ -109,8 +152,10 @@ public class Network {
     ///   - dateDecodingStratergy: A custom `DateDecodingStrategy` to replace the default value `deferredToDate`.
     /// - Returns: A `Decodable` item.
     /// - Throws: ``Network/Error``
+    @concurrent
     private static func performRequest<T: Decodable>(url: URL, headers: [String: String]? = nil, body: Data? = nil, method: HTTPMethod = .get, decoder: JSONDecoder? = nil,
-                                              keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate
+                                                     keyDecodingStrategy: JSONDecoder.KeyDecodingStrategy = .useDefaultKeys, dateDecodingStratergy: JSONDecoder.DateDecodingStrategy = .deferredToDate,
+                                                     fileName: String = #file, functionName: String = #function, lineNumber: Int = #line
     ) async throws -> T {
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
@@ -120,10 +165,11 @@ public class Network {
             request.addValue(value, forHTTPHeaderField: key)
         }
 
-        await debug("Request", data: url.log("path"), context: .network)
+        await debug("Request", data: method.rawValue.log("method"), url.log("path"), context: .network, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
+
             let decoder = decoder ?? defaultDecoder(keyDecodingStrategy: keyDecodingStrategy, dateDecodingStrategy: dateDecodingStratergy)
 
             guard let httpResponse = response as? HTTPURLResponse else {
@@ -131,10 +177,14 @@ public class Network {
                 throw Error.invalidServerResponse
             }
 
-            await debug("Response", data: url.log("path"), httpResponse.statusCode.log("status_code"), context: .network)
+            await debug("Response", data: method.rawValue.log("method"), url.log("path"), httpResponse.statusCode.log("status_code"), context: .network, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 
             guard 200...299 ~= httpResponse.statusCode else {
                 throw Error.serverError(data, httpResponse)
+            }
+
+            if String(describing: T.self).contains("String") {
+                return String(data: data, encoding: .utf8)! as! T
             }
 
             if httpResponse.statusCode == 204, let emptyData = "{}".data(using: .utf8) {
